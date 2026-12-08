@@ -1,0 +1,71 @@
+# Wspólny workflow PHP: składnia, PHPStan, styl (tylko raport).
+# Użycie w repo: jobs.php.uses: kyob/ci/.github/workflows/php.yml@v1
+name: php
+
+on:
+  workflow_call:
+    inputs:
+      php-version:
+        description: Wersja PHP (minimum z composer.json)
+        type: string
+        default: "8.1"
+      lms-core:
+        description: Pobierz rdzeń LMS (chilek/lms) do rozpoznania klas
+        type: boolean
+        default: false
+      scan-packages:
+        description: Pakiety Composer tylko do rozpoznania klas, rozdzielone spacją
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # actions/checkout nie obsługuje repo SHA-256 (actions/checkout#1843), więc git ręcznie.
+      - name: Checkout (SHA-1 i SHA-256)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          fmt=sha1; [ ${#GITHUB_SHA} -eq 64 ] && fmt=sha256
+          git init -q --object-format=$fmt repo
+          cd repo
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+
+      - name: Rdzeń LMS (tylko odczyt klas)
+        if: inputs.lms-core
+        uses: actions/checkout@v4
+        with:
+          repository: chilek/lms
+          path: lms-core
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ inputs.php-version }}
+          tools: phpstan:2, php-cs-fixer:3
+          coverage: none
+
+      - name: Pakiety do rozpoznania klas
+        if: inputs.scan-packages != ''
+        run: |
+          mkdir -p scan-deps && cd scan-deps
+          composer require --no-interaction --no-progress --ignore-platform-reqs ${{ inputs.scan-packages }}
+
+      - name: Składnia (php -l)
+        working-directory: repo
+        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+
+      - name: PHPStan
+        working-directory: repo
+        run: phpstan analyse --no-progress --memory-limit=2G --error-format=github
+
+      - name: Styl PSR-12 (tylko raport)
+        working-directory: repo
+        continue-on-error: true
+        run: php-cs-fixer fix --dry-run --diff --rules=@PSR12 --using-cache=no .
