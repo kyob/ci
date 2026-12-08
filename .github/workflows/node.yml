@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: repo/${{ inputs.working-directory }}
+        working-directory: ${{ inputs.working-directory == '.' && 'repo' || format('repo/{0}', inputs.working-directory) }}
     steps:
       # actions/checkout nie obsługuje repo SHA-256 (actions/checkout#1843), więc git ręcznie.
       - name: Checkout (SHA-1 i SHA-256)
@@ -50,7 +50,7 @@ jobs:
         with:
           node-version: ${{ inputs.node-version }}
           cache: npm
-          cache-dependency-path: repo/${{ inputs.working-directory }}/package-lock.json
+          cache-dependency-path: ${{ inputs.working-directory == '.' && 'repo' || format('repo/{0}', inputs.working-directory) }}/package-lock.json
 
       - name: npm ci
         run: npm ci
