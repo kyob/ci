@@ -22,3 +22,22 @@ jobs:
 ```
 
 Rdzeń LMS trafia do `../lms-core`, pakiety z `scan-packages` do `../scan-deps/vendor`. W `phpstan.neon` wskaż je w `scanDirectories`.
+
+## node.yml
+
+Kontrole: `npm ci`, `tsc --noEmit`, `npm run lint`, `npm run build`. Repo SHA-1 i SHA-256.
+
+Plik `.github/workflows/ci.yml`:
+
+```yaml
+name: ci
+on: [push, pull_request]
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  node:
+    uses: kyob/ci/.github/workflows/node.yml@v1
+```
+
+Wejścia: `node-version` (domyślnie 22), `working-directory` (domyślnie `.`), `typecheck`, `build` (domyślnie true).
