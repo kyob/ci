@@ -59,7 +59,7 @@ jobs:
 
       - name: Składnia (php -l)
         working-directory: repo
-        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 -P"$(nproc)" php -l
 
       # PHPStan sam sprawdza sumy plików i konfigurację, więc stary cache nie ukrywa błędów.
       - name: Cache wyników PHPStan
