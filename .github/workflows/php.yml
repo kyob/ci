@@ -61,6 +61,14 @@ jobs:
         working-directory: repo
         run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
 
+      # PHPStan sam sprawdza sumy plików i konfigurację, więc stary cache nie ukrywa błędów.
+      - name: Cache wyników PHPStan
+        uses: actions/cache@v4
+        with:
+          path: /tmp/phpstan
+          key: phpstan-${{ inputs.php-version }}-${{ hashFiles('repo/**/*.php', 'repo/phpstan*') }}
+          restore-keys: phpstan-${{ inputs.php-version }}-
+
       - name: PHPStan
         working-directory: repo
         run: phpstan analyse --no-progress --memory-limit=2G --error-format=github
