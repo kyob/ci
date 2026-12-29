@@ -17,13 +17,17 @@ on:
         description: Pakiety Composer tylko do rozpoznania klas, rozdzielone spacją
         type: string
         default: ""
+      runs-on:
+        description: Etykieta runnera (np. ubuntu-latest lub self-hosted)
+        type: string
+        default: "ubuntu-latest"
 
 permissions:
   contents: read
 
 jobs:
   php:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     timeout-minutes: 10
     steps:
       # actions/checkout nie obsługuje repo SHA-256 (actions/checkout#1843), więc git ręcznie.
