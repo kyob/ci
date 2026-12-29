@@ -21,13 +21,17 @@ on:
         description: Uruchom npm run build
         type: boolean
         default: true
+      runs-on:
+        description: Etykieta runnera (np. ubuntu-latest lub self-hosted)
+        type: string
+        default: "ubuntu-latest"
 
 permissions:
   contents: read
 
 jobs:
   node:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     timeout-minutes: 15
     defaults:
       run:
